@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Online Balance App</title>
+  <style>
+    /* ===== Your exact previous CSS design ===== */
+    body { font-family: Arial, sans-serif; background-color: #f4f4f4; margin: 0; padding: 0; }
+    header { background-color: #333; color: white; padding: 1rem; text-align: center; }
+    main { padding: 2rem; max-width: 500px; margin: auto; }
+    input, button { padding: 0.5rem; margin: 0.5rem 0; width: 100%; }
+    .balance { font-size: 2rem; margin: 1rem 0; text-align: center; }
+    .transaction { display: flex; gap: 0.5rem; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>My Online Balance App</h1>
+</header>
+
+<main>
+  <!-- Login / Registration -->
+  <div id="auth">
+    <input type="text" id="username" placeholder="Enter username">
+    <button id="registerBtn">Register / Login</button>
+  </div>
+
+  <!-- Balance Display -->
+  <div id="dashboard" style="display:none;">
+    <h2>Welcome, <span id="userDisplay"></span>!</h2>
+    <div class="balance">Balance: $<span id="balance">0</span></div>
+
+    <!-- Transactions -->
+    <div>
+      <input type="text" id="recipient" placeholder="Send to (username)">
+      <input type="number" id="amount" placeholder="Amount">
+      <button id="sendBtn">Send Money</button>
+    </div>
+
+    <button id="logoutBtn">Logout</button>
+  </div>
+</main>
+
+<script>
+  // ===== Correct Web App URL =====
+  const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbw60Felxv-8y8X8YbE41Vc3VVTa1Cbv5FgXItpqCpg54og4Exl1_EN9tdqT9-XFuZA/exec";
+
+  let currentUser = "";
+
+  // ===== Helper functions =====
+  async function postData(data) {
+    const response = await fetch(WEB_APP_URL, {
+      method: "POST",
+      body: JSON.stringify(data),
+      headers: { "Content-Type": "application/json" }
+    });
+    return response.json();
+  }
+
+  async function getData() {
+    const response = await fetch(WEB_APP_URL + "?action=get");
+    return response.json();
+  }
+
+  function showDashboard(user, balance) {
+    document.getElementById("auth").style.display = "none";
+    document.getElementById("dashboard").style.display = "block";
+    document.getElementById("userDisplay").textContent = user;
+    document.getElementById("balance").textContent = balance;
+  }
+
+  // ===== Registration / Login =====
+  document.getElementById("registerBtn").addEventListener("click", async () => {
+    const username = document.getElementById("username").value.trim();
+    if (!username) return alert("Enter a username");
+
+    // Add user if not exists
+    await postData({ action: "register", username });
+    currentUser = username;
+
+    // Fetch balance
+    const users = await getData();
+    const userData = users.find(u => u.username === username);
+    showDashboard(username, userData?.balance || 0);
+  });
+
+  // ===== Send Money =====
+  document.getElementById("sendBtn").addEventListener("click", async () => {
+    const recipient = document.getElementById("recipient").value.trim();
+    const amount = parseFloat(document.getElementById("amount").value);
+    if (!recipient || isNaN(amount) || amount <= 0) return alert("Invalid input");
+
+    // Append transaction
+    await postData({ action: "send", from: currentUser, to: recipient, amount });
+
+    // Refresh balance
+    const users = await getData();
+    const userData = users.find(u => u.username === currentUser);
+    document.getElementById("balance").textContent = userData?.balance || 0;
+    alert("Transaction successful!");
+  });
+
+  // ===== Logout =====
+  document.getElementById("logoutBtn").addEventListener("click", () => {
+    currentUser = "";
+    document.getElementById("dashboard").style.display = "none";
+    document.getElementById("auth").style.display = "block";
+  });
+</script>
+
+</body>
+</html>
